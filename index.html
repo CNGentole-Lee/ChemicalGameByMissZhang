@@ -346,6 +346,7 @@ function logout(){
 }
 
 function showLobby(){
+  hideModal();
   $('authView').classList.add('hidden'); $('gameArea').classList.add('hidden');
   $('lobby').classList.remove('hidden'); $('userbar').classList.remove('hidden');
   $('userbar').querySelector('#uName').textContent = me?me.username:'';
