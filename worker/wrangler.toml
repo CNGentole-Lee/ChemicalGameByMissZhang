@@ -1,0 +1,32 @@
+name = "ion-match-online"
+main = "src/index.js"
+compatibility_date = "2026-04-07"
+compatibility_flags = ["nodejs_compat"]
+
+# ============ D1 数据库（账号 / 战绩 / 排行榜）============
+# 先执行: npx wrangler d1 create ion-match-db
+# 把返回的 database_id 填到下面
+[[d1_databases]]
+binding = "DB"
+database_name = "ion-match-db"
+database_id = "89cca9dd-6af0-40f3-9150-1a9c47762821"
+
+# ============ Durable Objects（匹配器 + 对战房间）============
+[durable_objects]
+bindings = [
+  { name = "MATCHMAKER", class_name = "Matchmaker" },
+  { name = "ROOM", class_name = "Room" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Matchmaker", "Room"]
+
+[vars]
+# 你的前端域名，多个用逗号分隔；本地调试可加 http://localhost:8000
+# 例如: "https://yourname.github.io,http://localhost:8000"
+ALLOWED_ORIGIN = "https://cngentole-lee.github.io,http://localhost:8000"
+
+# ⚠️  JWT_SECRET 不要用 toml 明文存，部署后用命令设置：
+#     npx wrangler secret put JWT_SECRET
+#     然后输入一串随机字符（如 openssl rand -hex 32 的输出）
