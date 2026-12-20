@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>离子方程式 · 拆解消消乐（联机版）</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f7f4ec; --panel:#ffffff; --ink:#202936; --muted:#6b7280;
+  --line:#e6e0d3; --gold:#d99b2b; --acid:#e8614c; --base:#3b82f6;
+  --salt:#1fa971; --no:#98a1ad; --red:#d64545; --blue:#2f6fd0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  min-height:100vh; padding:18px;
+}
+.hidden{display:none!important}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+header h1{font-size:24px;margin:0;letter-spacing:.5px}
+header .sub{color:var(--muted);font-size:13px}
+.tag{background:#fff3d6;color:#8a6200;border:1px solid #f0d79a;border-radius:20px;padding:3px 11px;font-size:12px}
+.userbar{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.userbar b{color:var(--ink)}
+.linklike{background:none;border:none;color:var(--blue);font-size:13px;cursor:pointer;padding:2px 4px;font-weight:600}
+.linklike:hover{text-decoration:underline}
+
+/* 大厅 */
+#lobby{display:grid;gap:14px}
+.hero{background:linear-gradient(135deg,#fff8e8,#fff);border:1px solid #ecd9a8;border-radius:16px;padding:22px 24px}
+.hero h2{margin:0 0 8px;font-size:22px}
+.hero p{margin:5px 0;color:#5a6472;font-size:14px;line-height:1.7}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.menu-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;cursor:pointer;transition:.15s;box-shadow:0 2px 10px rgba(60,50,30,.05)}
+.menu-card:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(60,50,30,.12);border-color:var(--gold)}
+.menu-card .ic{font-size:26px;margin-bottom:8px}
+.menu-card h3{margin:0 0 6px;font-size:17px}
+.menu-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.6}
+.menu-card.primary{background:var(--gold);color:#fff;border-color:var(--gold)}
+.menu-card.primary p{color:#fff5e0}
+.menu-card.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.menu-card.blue p{color:#e6efff}
+
+/* 表单 */
+.auth-wrap{max-width:420px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px 28px;box-shadow:0 8px 30px rgba(60,50,30,.1)}
+.auth-wrap h2{margin:0 0 6px;text-align:center;font-size:23px}
+.auth-wrap .tip{text-align:center;color:var(--muted);font-size:13px;margin:0 0 22px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit}
+.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,155,43,.18)}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--muted)}
+
+/* 游戏区 */
+.layout{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.main{flex:1 1 560px;min-width:320px}
+.side{flex:0 0 310px;min-width:270px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(60,50,30,.05)}
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.hud-item .lbl{color:var(--muted);font-size:11px}
+.hud-item b{font-size:16px}
+.bar{flex:1 1 120px;height:10px;background:#ece7dc;border-radius:8px;overflow:hidden;min-width:110px}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,#f0b64a,#e8614c);transition:width .3s}
+.team{padding:8px 16px;border-radius:10px;font-size:15px;border:2px solid transparent;background:#fff}
+.team b{font-size:20px;margin-left:6px}
+.team.red{color:var(--red);border-color:#f0c4c4;background:#fff5f5}
+.team.blue{color:var(--blue);border-color:#bcd0f2;background:#f4f8ff}
+.team.active{box-shadow:0 0 0 3px rgba(217,155,43,.35)}
+#hTurn{font-size:13px;color:var(--gold);font-weight:700}
+
+.board-wrap{position:relative;width:100%}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;user-select:none}
+.tile{aspect-ratio:1/1;background:#fffdf8;border:1px solid #e7e0d2;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 4px rgba(70,60,40,.07);transition:transform .12s,box-shadow .12s;overflow:hidden}
+.tile:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(70,60,40,.16)}
+.tile.locked{cursor:not-allowed}
+.tile .f{font-size:clamp(11px,1.65vw,18px);font-weight:800;line-height:1.15;white-space:nowrap}
+.tile .n{font-size:clamp(8px,1vw,11px);color:var(--muted);margin-top:3px;white-space:nowrap}
+.tile.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,155,43,.45);transform:scale(.95)}
+.tile.pop{animation:pop .26s ease forwards}
+.tile.pop-acid{background:#ffe2da;border-color:var(--acid)}
+.tile.pop-base{background:#dceaff;border-color:var(--base)}
+.tile.pop-salt{background:#d9f3e7;border-color:var(--salt)}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(.15);opacity:0}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:5}
+.float-ion{position:absolute;transform:translate(-50%,-50%);color:#b03a26;font-weight:800;font-size:14px;white-space:nowrap;text-shadow:0 1px 0 #fff,0 0 6px #fff;animation:floatUp 1.05s ease-out forwards}
+@keyframes floatUp{0%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,-175%);opacity:0}}
+.toolbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:9px;padding:9px 15px;font-size:14px;font-weight:700;transition:filter .15s,transform .1s}
+button:hover{filter:brightness(1.06)} button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:#ece7dc;color:#4a4a4a}
+.btn.primary{background:var(--gold);color:#fff}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:#d9534f;color:#fff}
+.side h3{margin:0 0 9px;font-size:15px;display:flex;align-items:center;gap:7px}
+.side h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--gold)}
+#log{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto;font-size:13px}
+#log li{padding:5px 7px;border-bottom:1px dashed #e9e3d6;animation:fadein .3s}
+#log li:first-child{background:#fff8e8}
+#log .eq{font-weight:700;color:#b03a26}
+#log .empty{color:var(--muted);font-size:12px}
+@keyframes fadein{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.rules{font-size:12.5px;line-height:1.8;color:#3a4350}
+.rules b{color:#202936}
+.rules .ok{color:#18895c;font-weight:700}
+.rules .bad{color:#b4463a;font-weight:700}
+.rules .mnemonic{background:#fff8e8;border-left:3px solid var(--gold);padding:7px 10px;border-radius:0 7px 7px 0;margin:7px 0}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.legend span{font-size:11px;padding:3px 8px;border-radius:20px;color:#fff}
+.lg-acid{background:var(--acid)} .lg-base{background:var(--base)} .lg-salt{background:var(--salt)} .lg-no{background:var(--no)}
+details summary{cursor:pointer;font-size:13px;font-weight:700;color:#8a6200;padding:4px 0}
+
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#26313f;color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#modal{position:fixed;inset:0;background:rgba(30,35,45,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:100}
+.modal-box{background:#fff;border-radius:18px;padding:26px 28px;max-width:560px;width:100%;box-shadow:0 18px 60px rgba(0,0,0,.22);max-height:88vh;overflow:auto}
+.modal-box h2{margin:0 0 12px;font-size:22px}
+.modal-box p{font-size:14px;line-height:1.75;color:#4b5563;margin:8px 0}
+.modal-box .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-top:14px}
+.level-btn{background:#fffaf0;border:1px solid #ecd9a8;border-radius:10px;padding:11px;text-align:left;font-size:13px;color:#3a4350}
+.level-btn b{display:block;color:#8a6200;font-size:14px;margin-bottom:3px}
+.level-btn:hover{background:#fff3d6}
+.winner{font-size:26px;font-weight:900;text-align:center;padding:14px;border-radius:12px;background:#fff3d6;color:#8a6200;margin:12px 0}
+.scoreline{display:flex;justify-content:space-around;font-size:17px;font-weight:800;padding:10px 0}
+.scoreline .a{color:var(--red)} .scoreline .b{color:var(--blue)}
+.stars{font-size:30px;text-align:center;color:var(--gold);letter-spacing:5px}
+.roomcode{font-size:34px;font-weight:900;letter-spacing:8px;text-align:center;color:var(--gold);background:#fff8e8;border:2px dashed #e0c070;border-radius:12px;padding:14px;margin:14px 0}
+.codeinput{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;font-size:22px;letter-spacing:6px;text-align:center;text-transform:uppercase;font-family:inherit}
+.lb-tabs{display:flex;gap:8px;margin-bottom:14px}
+.lb-tabs button{flex:1;background:#ece7dc;color:#4a4a4a}
+.lb-tabs button.on{background:var(--gold);color:#fff}
+.lb-table{width:100%;border-collapse:collapse;font-size:13px}
+.lb-table th,.lb-table td{padding:9px 8px;text-align:left;border-bottom:1px solid #eee}
+.lb-table th{color:var(--muted);font-size:12px}
+.lb-table tr.me{background:#fff8e8}
+.lb-table .rk{font-weight:800;color:var(--gold);width:34px}
+.lb-empty{text-align:center;color:var(--muted);padding:26px;font-size:14px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #ddd;border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:820px){.side{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>离子方程式 · 拆解消消乐</h1>
+    <span class="tag">高三复习 · 联机版</span>
+    <span class="sub">把该拆的物质连成三个——撕开它们，看见离子</span>
+    <div class="userbar hidden" id="userbar">
+      <span>👤 <b id="uName"></b></span>
+      <button class="linklike" id="btnLogout">退出</button>
+    </div>
+  </header>
+
+  <!-- 登录/注册 -->
+  <div id="authView" class="auth-wrap">
+    <h2 id="authTitle">欢迎回来</h2>
+    <p class="tip">登录后即可闯关、联机对战、上榜</p>
+    <div class="field"><label>用户名</label><input id="authUser" maxlength="20" placeholder="2-20 字符" autocomplete="username"></div>
+    <div class="field"><label>密码</label><input id="authPass" type="password" placeholder="至少 6 位" autocomplete="current-password"></div>
+    <button class="btn primary" id="authSubmit" style="width:100%;margin-top:6px">登录</button>
+    <div class="auth-switch"><span id="authSwitchText">还没有账号？</span> <button class="linklike" id="authSwitch">去注册</button></div>
+  </div>
+
+  <!-- 大厅 -->
+  <div id="lobby" class="hidden">
+    <div class="hero">
+      <h2>选择你的玩法</h2>
+      <p>单人闯关练手感，联机对战拼反应。所有成绩都会计入排行榜。</p>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-card primary" id="mSolo"><div class="ic">🎯</div><h3>单人闯关</h3><p>5 个关卡循序渐进，从强酸强碱到高考实战，成绩计入闯关榜。</p></div>
+      <div class="menu-card blue" id="mQuick"><div class="ic">⚡</div><h3>快速匹配</h3><p>系统自动找一个在线对手，凑齐即开战，120 秒限时对决。</p></div>
+      <div class="menu-card" id="mCreate"><div class="ic">🔑</div><h3>创建房间</h3><p>生成房间码发给同学，输入同一个码即可对战，适合固定对手。</p></div>
+      <div class="menu-card" id="mJoin"><div class="ic">🚪</div><h3>加入房间</h3><p>输入同学发来的房间码，进入他的房间开战。</p></div>
+      <div class="menu-card" id="mLB"><div class="ic">🏆</div><h3>排行榜</h3><p>对战积分胜率榜 + 单人闯关最高分榜，看看谁是化学王者。</p></div>
+    </div>
+  </div>
+
+  <!-- 游戏区 -->
+  <div id="gameArea" class="hidden">
+    <div class="layout">
+      <div class="main">
+        <div id="hudSolo" class="hud">
+          <div class="hud-item"><span class="lbl">关卡</span><b id="hLevel">—</b></div>
+          <div class="hud-item"><span class="lbl">已拆进度</span><b id="hProg">0 / 0</b></div>
+          <div class="bar"><div id="hBar"></div></div>
+          <div class="hud-item"><span class="lbl">剩余步数</span><b id="hMoves">0</b></div>
+          <div class="hud-item"><span class="lbl">得分</span><b id="hScore">0</b></div>
+        </div>
+        <div id="hudDuel" class="hud hidden">
+          <div class="team red" id="teamA">甲 <b id="hScoreA">0</b></div>
+          <div class="hud-item"><span class="lbl">剩余时间</span><b id="hTime">120s</b></div>
+          <div class="team blue" id="teamB">乙 <b id="hScoreB">0</b></div>
+          <div class="hud-item" id="hTurn">等待对手…</div>
+        </div>
+        <div class="board-wrap"><div id="board"></div><div id="fx"></div></div>
+        <div class="toolbar">
+          <button class="btn" id="btnHint">提示一步</button>
+          <button class="btn" id="btnShuffle">重排</button>
+          <button class="btn ghost" id="btnMenu">返回大厅</button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card"><h3><span class="dot"></span>拆解记录</h3><ul id="log"><li class="empty">成功消除后，这里会显示该物质拆成的离子。</li></ul></div>
+        <div class="card">
+          <details id="ruleBox"><summary>口诀锦囊（点开查看拆分规则）</summary>
+            <div class="rules">
+              <p><b class="ok">能拆（写成离子）</b></p>
+              <p>强酸：HCl、H₂SO₄、HNO₃、HClO₄、HI、HBr</p>
+              <p>强碱：NaOH、KOH、Ba(OH)₂、Ca(OH)₂</p>
+              <p>可溶性盐：</p>
+              <div class="mnemonic">钾钠铵硝溶，碳酸盐只溶钾钠铵；<br>盐酸盐不溶银，硫酸盐不溶钡；<br>钾钠铵钡碱能溶，微溶物记心间，<br>硫酸银钙碳酸镁，碱中唯有熟石灰。</div>
+              <p><b class="bad">不能拆（保留化学式）</b></p>
+              <p>弱酸 CH₃COOH / H₂CO₃ / HF / H₂S；弱碱 NH₃·H₂O；难溶盐与沉淀 BaSO₄、AgCl、CaCO₃ 等；气体 CO₂；氧化物 CuO；水 H₂O。</p>
+              <div class="legend"><span class="lg-acid">强酸</span><span class="lg-base">强碱</span><span class="lg-salt">可溶盐</span><span class="lg-no">不可拆</span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>点击相邻两张卡交换，把 3 张及以上「能拆的物质」连成一线即可拆解得分。弱电解质、沉淀、气体、氧化物等不能拆。</footer>
+</div>
+
+<div id="toast"></div>
+<div id="modal" class="hidden"><div class="modal-box" id="modalBox"></div></div>
+
+<script>
+/* ============ 配置：改成你的 Cloudflare Worker 地址 ============ */
+const CONFIG = {
+  API_BASE: 'https://ion-match-online.YOUR_SUBDOMAIN.workers.dev',
+  WS_BASE:  'wss://ion-match-online.YOUR_SUBDOMAIN.workers.dev'
+};
+/* ============================================================ */
+
+/* ---------- 物质数据 ---------- */
+const SUB = {
+  'HCl':{f:'HCl',n:'盐酸',c:'acid',ion:'H⁺ + Cl⁻'},'H₂SO₄':{f:'H₂SO₄',n:'硫酸',c:'acid',ion:'2H⁺ + SO₄²⁻'},
+  'HNO₃':{f:'HNO₃',n:'硝酸',c:'acid',ion:'H⁺ + NO₃⁻'},'HClO₄':{f:'HClO₄',n:'高氯酸',c:'acid',ion:'H⁺ + ClO₄⁻'},
+  'HI':{f:'HI',n:'氢碘酸',c:'acid',ion:'H⁺ + I⁻'},'HBr':{f:'HBr',n:'氢溴酸',c:'acid',ion:'H⁺ + Br⁻'},
+  'NaOH':{f:'NaOH',n:'氢氧化钠',c:'base',ion:'Na⁺ + OH⁻'},'KOH':{f:'KOH',n:'氢氧化钾',c:'base',ion:'K⁺ + OH⁻'},
+  'Ba(OH)₂':{f:'Ba(OH)₂',n:'氢氧化钡',c:'base',ion:'Ba²⁺ + 2OH⁻'},'Ca(OH)₂':{f:'Ca(OH)₂',n:'氢氧化钙',c:'base',ion:'Ca²⁺ + 2OH⁻'},
+  'NaCl':{f:'NaCl',n:'氯化钠',c:'salt',ion:'Na⁺ + Cl⁻'},'KCl':{f:'KCl',n:'氯化钾',c:'salt',ion:'K⁺ + Cl⁻'},
+  'NH₄Cl':{f:'NH₄Cl',n:'氯化铵',c:'salt',ion:'NH₄⁺ + Cl⁻'},'NaNO₃':{f:'NaNO₃',n:'硝酸钠',c:'salt',ion:'Na⁺ + NO₃⁻'},
+  'KNO₃':{f:'KNO₃',n:'硝酸钾',c:'salt',ion:'K⁺ + NO₃⁻'},'NH₄NO₃':{f:'NH₄NO₃',n:'硝酸铵',c:'salt',ion:'NH₄⁺ + NO₃⁻'},
+  'Na₂CO₃':{f:'Na₂CO₃',n:'碳酸钠',c:'salt',ion:'2Na⁺ + CO₃²⁻'},'K₂CO₃':{f:'K₂CO₃',n:'碳酸钾',c:'salt',ion:'2K⁺ + CO₃²⁻'},
+  '(NH₄)₂CO₃':{f:'(NH₄)₂CO₃',n:'碳酸铵',c:'salt',ion:'2NH₄⁺ + CO₃²⁻'},'Na₂SO₄':{f:'Na₂SO₄',n:'硫酸钠',c:'salt',ion:'2Na⁺ + SO₄²⁻'},
+  'K₂SO₄':{f:'K₂SO₄',n:'硫酸钾',c:'salt',ion:'2K⁺ + SO₄²⁻'},'(NH₄)₂SO₄':{f:'(NH₄)₂SO₄',n:'硫酸铵',c:'salt',ion:'2NH₄⁺ + SO₄²⁻'},
+  'MgSO₄':{f:'MgSO₄',n:'硫酸镁',c:'salt',ion:'Mg²⁺ + SO₄²⁻'},'CuSO₄':{f:'CuSO₄',n:'硫酸铜',c:'salt',ion:'Cu²⁺ + SO₄²⁻'},
+  'AgNO₃':{f:'AgNO₃',n:'硝酸银',c:'salt',ion:'Ag⁺ + NO₃⁻'},'NH₄HCO₃':{f:'NH₄HCO₃',n:'碳酸氢铵',c:'salt',ion:'NH₄⁺ + HCO₃⁻'},
+  'CH₃COOH':{f:'CH₃COOH',n:'醋酸',c:'no'},'H₂CO₃':{f:'H₂CO₃',n:'碳酸',c:'no'},'HF':{f:'HF',n:'氢氟酸',c:'no'},
+  'H₂S':{f:'H₂S',n:'氢硫酸',c:'no'},'NH₃·H₂O':{f:'NH₃·H₂O',n:'一水合氨',c:'no'},'BaSO₄':{f:'BaSO₄',n:'硫酸钡',c:'no'},
+  'AgCl':{f:'AgCl',n:'氯化银',c:'no'},'CaCO₃':{f:'CaCO₃',n:'碳酸钙',c:'no'},'BaCO₃':{f:'BaCO₃',n:'碳酸钡',c:'no'},
+  'Cu(OH)₂':{f:'Cu(OH)₂',n:'氢氧化铜',c:'no'},'Mg(OH)₂':{f:'Mg(OH)₂',n:'氢氧化镁',c:'no'},
+  'Fe(OH)₃':{f:'Fe(OH)₃',n:'氢氧化铁',c:'no'},'CuO':{f:'CuO',n:'氧化铜',c:'no'},'CO₂':{f:'CO₂',n:'二氧化碳',c:'no'},
+  'H₂O':{f:'H₂O',n:'水',c:'no'},'Ag₂SO₄':{f:'Ag₂SO₄',n:'硫酸银',c:'no'},'CaSO₄':{f:'CaSO₄',n:'硫酸钙',c:'no'},'MgCO₃':{f:'MgCO₃',n:'碳酸镁',c:'no'}
+};
+const POOL = {
+  acid:['HCl','H₂SO₄','HNO₃','HClO₄','HI','HBr'],
+  base:['NaOH','KOH','Ba(OH)₂','Ca(OH)₂'],
+  salt:['NaCl','KCl','NH₄Cl','NaNO₃','KNO₃','NH₄NO₃','Na₂CO₃','K₂CO₃','(NH₄)₂CO₃','Na₂SO₄','K₂SO₄','(NH₄)₂SO₄','MgSO₄','CuSO₄','AgNO₃','NH₄HCO₃']
+};
+const NO_ALL = ['CH₃COOH','H₂CO₃','HF','H₂S','NH₃·H₂O','BaSO₄','AgCl','CaCO₃','BaCO₃','Cu(OH)₂','Mg(OH)₂','Fe(OH)₃','CuO','CO₂','H₂O','Ag₂SO₄','CaSO₄','MgCO₃'];
+const LEVELS = [
+  {title:'第一关 · 强酸出击', cats:['acid'], noPool:['CH₃COOH','H₂CO₃','HF'], noRate:.22, goal:12, moves:14,tip:'只有强酸能拆！醋酸、碳酸、氢氟酸都是弱酸，必须保留化学式。'},
+  {title:'第二关 · 强碱出击', cats:['base'], noPool:['NH₃·H₂O','Cu(OH)₂','Mg(OH)₂','Fe(OH)₃'], noRate:.25, goal:12, moves:14,tip:'四大强碱：NaOH、KOH、Ba(OH)₂、Ca(OH)₂。一水合氨是弱碱，不能拆。'},
+  {title:'第三关 · 可溶盐（口诀）', cats:['salt'], noPool:['BaSO₄','AgCl','CaCO₃','BaCO₃','Ag₂SO₄','CaSO₄','MgCO₃'], noRate:.28, goal:15, moves:16,tip:'钾钠铵硝溶；碳酸盐只溶钾钠铵；盐酸盐不溶银；硫酸盐不溶钡；微溶物记心间。'},
+  {title:'第四关 · 混合挑战', cats:['acid','base','salt'], noPool:['CH₃COOH','H₂CO₃','NH₃·H₂O','BaSO₄','AgCl','CaCO₃','Cu(OH)₂','CuO','H₂O'], noRate:.30, goal:18, moves:18,tip:'三类可拆物质混在一起：三个连成一线即可，不必同类。'},
+  {title:'第五关 · 高考实战', cats:['acid','base','salt'], noPool:NO_ALL, noRate:.36, goal:21, moves:18,tip:'微溶物作生成物不拆（标↓），作反应物且为溶液时才拆。小心陷阱！'}
+];
+
+/* ---------- 全局状态 ---------- */
+let token = localStorage.getItem('ion_token')||'';
+let me = null;
+let board=[], cfg=null, mode='menu', levelIndex=0;
+let sel=-1, busy=false, score=0, cleared=0, movesLeft=0;
+let unlocked=+(localStorage.getItem('ion_match_unlocked')||1);
+let ws=null, mySeat=-1, duelNames=['甲','乙'], myTurn=false;
+let pollTimer=null;
+
+/* ---------- 工具 ---------- */
+const $ = id=>document.getElementById(id);
+const wait = ms=>new Promise(r=>setTimeout(r,ms));
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function showModal(title, body, buttons){
+  const box=$('modalBox');
+  box.innerHTML=`<h2>${title}</h2>${body}<div class="btns"></div>`;
+  const bar=box.querySelector('.btns');
+  (buttons||[]).forEach(b=>{
+    const el=document.createElement('button');
+    el.className='btn '+(b.cls||''); el.textContent=b.label; el.onclick=b.onClick; bar.appendChild(el);
+  });
+  $('modal').classList.remove('hidden');
+}
+function hideModal(){$('modal').classList.add('hidden')}
+
+async function api(path, opts={}){
+  opts.headers = opts.headers||{};
+  if(opts.body && typeof opts.body!=='string'){ opts.body=JSON.stringify(opts.body); opts.headers['Content-Type']='application/json'; }
+  if(token) opts.headers['Authorization']='Bearer '+token;
+  const r = await fetch(CONFIG.API_BASE+path, opts);
+  let data={}; try{ data=await r.json(); }catch(e){}
+  if(r.status===401 && path!=='/api/login' && path!=='/api/register'){ logout(); }
+  return { ok:r.ok, status:r.status, data };
+}
+
+/* ---------- 认证 ---------- */
+let registering=false;
+function switchAuth(){
+  registering=!registering;
+  $('authTitle').textContent = registering?'创建账号':'欢迎回来';
+  $('authSubmit').textContent = registering?'注册并登录':'登录';
+  $('authSwitchText').textContent = registering?'已有账号？':'还没有账号？';
+  $('authSwitch').textContent = registering?'去登录':'去注册';
+}
+async function submitAuth(){
+  const username=$('authUser').value.trim(), password=$('authPass').value;
+  if(username.length<2||password.length<6){ toast('用户名≥2字符，密码≥6位'); return; }
+  $('authSubmit').disabled=true;
+  const path=registering?'/api/register':'/api/login';
+  const res=await api(path,{method:'POST',body:{username,password}});
+  $('authSubmit').disabled=false;
+  if(!res.ok){ toast(res.data.error||'操作失败'); return; }
+  token=res.data.token; me=res.data.user;
+  localStorage.setItem('ion_token',token);
+  showLobby();
+}
+function logout(){
+  token=''; me=null; localStorage.removeItem('ion_token');
+  closeWS(); stopPoll();
+  $('lobby').classList.add('hidden'); $('gameArea').classList.add('hidden');
+  $('userbar').classList.add('hidden'); $('authView').classList.remove('hidden');
+}
+
+function showLobby(){
+  $('authView').classList.add('hidden'); $('gameArea').classList.add('hidden');
+  $('lobby').classList.remove('hidden'); $('userbar').classList.remove('hidden');
+  $('userbar').querySelector('#uName').textContent = me?me.username:'';
+}
+
+/* ---------- 棋盘逻辑（本地也保留一份，单人模式用） ---------- */
+function pickKey(){const cat=(Math.random()<cfg.noRate)?'no':cfg.cats[Math.floor(Math.random()*cfg.cats.length)];const pool=cat==='no'?cfg.noPool:POOL[cat];return pool[Math.floor(Math.random()*pool.length)];}
+function findRuns(){
+  const runs=[]; const catAt=i=>board[i]?(SUB[board[i]].c==='no'?'no':'split'):'_';
+  for(let r=0;r<8;r++){let s=0;for(let c=1;c<=8;c++){if(c===8||catAt(r*8+c)!==catAt(r*8+s)){if(c-s>=3&&catAt(r*8+s)!=='_'){const idx=[];for(let k=s;k<c;k++)idx.push(r*8+k);runs.push({cat:catAt(r*8+s),indices:idx});}s=c;}}}
+  for(let c=0;c<8;c++){let s=0;for(let r=1;r<=8;r++){if(r===8||catAt(s*8+c)!==catAt(r*8+c)){if(r-s>=3&&catAt(s*8+c)!=='_'){const idx=[];for(let k=s;k<r;k++)idx.push(k*8+c);runs.push({cat:catAt(s*8+c),indices:idx});}s=r;}}}
+  return runs;
+}
+function hasValidMove(){for(let i=0;i<64;i++){const r=Math.floor(i/8),c=i%8;const ns=[];if(c<7)ns.push(i+1);if(r<7)ns.push(i+8);for(const j of ns){[board[i],board[j]]=[board[j],board[i]];const ok=findRuns().some(x=>x.cat==='split');[board[i],board[j]]=[board[j],board[i]];if(ok)return true;}}return false;}
+function buildCleanBoard(){
+  const b=new Array(64).fill(null);const grp=k=>SUB[k].c==='no'?'no':'split';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const banned=new Set();
+    if(c>=2&&b[r*8+c-1]&&b[r*8+c-2]&&grp(b[r*8+c-1])===grp(b[r*8+c-2]))banned.add(grp(b[r*8+c-1]));
+    if(r>=2&&b[(r-1)*8+c]&&b[(r-2)*8+c]&&grp(b[(r-1)*8+c])===grp(b[(r-2)*8+c]))banned.add(grp(b[(r-1)*8+c]));
+    let k,tries=0;const pk=()=>{const cat=(Math.random()<cfg.noRate)?'no':cfg.cats[Math.floor(Math.random()*cfg.cats.length)];const pool=cat==='no'?cfg.noPool:POOL[cat];return pool[Math.floor(Math.random()*pool.length)];};
+    do{k=pk();tries++}while(tries<200&&banned.has(grp(k)));
+    b[r*8+c]=k;
+  }
+  return b;
+}
+function generateBoard(){for(let a=0;a<200;a++){const b=buildCleanBoard();const saved=board;board=b;const ok=findRuns().length===0&&hasValidMove();board=saved;if(ok)return b;}return buildCleanBoard();}
+function clearAndRefill(indices){
+  indices.forEach(i=>board[i]=null);
+  for(let c=0;c<8;c++){let w=7*8+c;for(let r=7;r>=0;r--){const i=r*8+c;if(board[i]!=null){board[w]=board[i];if(w!==i)board[i]=null;w-=8;}}for(let i=w;i>=c;i-=8)board[i]=pickKey();}
+}
+function adjacent(a,b){const ra=Math.floor(a/8),ca=a%8,rb=Math.floor(b/8),cb=b%8;return(ra===rb&&Math.abs(ca-cb)===1)||(ca===cb&&Math.abs(ra-rb)===1);}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const b=$('board'); b.innerHTML='';
+  board.forEach((k,i)=>{
+    const s=SUB[k];const d=document.createElement('div');
+    d.className='tile'+(sel===i?' sel':'')+(mode==='duel'&&!myTurn?' locked':'');
+    d.dataset.i=i;d.innerHTML=`<div class="f">${s.f}</div><div class="n">${s.n}</div>`;
+    d.onclick=()=>onTile(i);b.appendChild(d);
+  });
+}
+function spawnFloat(i,text){
+  const el=document.querySelector('.tile[data-i="'+i+'"]');if(!el)return;
+  const r=el.getBoundingClientRect(),br=$('board').getBoundingClientRect();
+  const f=document.createElement('div');f.className='float-ion';f.textContent=text;
+  f.style.left=(r.left-br.left+r.width/2)+'px';f.style.top=(r.top-br.top+r.height/2)+'px';
+  $('fx').appendChild(f);setTimeout(()=>f.remove(),1100);
+}
+function addLog(key,ion){
+  const ul=$('log');if(ul.dataset.empty==='1'){ul.innerHTML='';ul.dataset.empty='0';}
+  const li=document.createElement('li');
+  li.innerHTML=`${SUB[key]?SUB[key].f:''} <span style="color:#6b7280">→</span> <span class="eq">${ion||''}</span>`;
+  ul.insertBefore(li,ul.firstChild);while(ul.children.length>14)ul.removeChild(ul.lastChild);
+}
+function resetLog(){$('log').innerHTML='<li class="empty">成功消除后，这里会显示该物质拆成的离子。</li>';$('log').dataset.empty='1';$('fx').innerHTML='';}
+function updateHUD(){
+  if(mode==='solo'){
+    $('hLevel').textContent=cfg.title.split('·')[1]?.trim()||cfg.title;
+    $('hProg').textContent=`${cleared} / ${cfg.goal}`;
+    $('hBar').style.width=Math.min(100,cleared/cfg.goal*100)+'%';
+    $('hMoves').textContent=movesLeft;$('hScore').textContent=score;
+  }else if(mode==='duel'){
+    $('hScoreA').textContent=(duelScore[0]??0);$('hScoreB').textContent=(duelScore[1]??0);
+    $('hTime').textContent=(duelTime??120)+'s';
+    $('teamA').querySelector('b').textContent=duelScore[0]??0;
+    $('teamB').querySelector('b').textContent=duelScore[1]??0;
+    $('teamA').firstChild.textContent=duelNames[0]+' ';
+    $('teamB').firstChild.textContent=duelNames[1]+' ';
+    const my = mySeat===0?'teamA':'teamB';
+    $('hTurn').textContent = duelOver?'对局结束':(myTurn?'轮到你出手！':'等待对手…');
+    $('teamA').classList.toggle('active',myTurn&&mySeat===0);
+    $('teamB').classList.toggle('active',myTurn&&mySeat===1);
+  }
+}
+
+/* ---------- 单人闯关 ---------- */
+let onTile = function(i){
+  if(busy)return;
+  if(sel===-1){sel=i;render();return;}
+  if(sel===i){sel=-1;render();return;}
+  if(adjacent(sel,i)){soloSwap(sel,i);}else{sel=i;render();}
+}
+async function soloSwap(a,b){
+  if(mode!=='solo')return;
+  busy=true;sel=-1;[board[a],board[b]]=[board[b],board[a]];render();await wait(110);
+  const good=findRuns().filter(x=>x.cat==='split');
+  if(!good.length){await wait(120);[board[a],board[b]]=[board[b],board[a]];render();toast('没有连成三个能拆的物质');busy=false;return;}
+  movesLeft--;
+  let combo=0,gain=0;
+  while(true){
+    const runs=findRuns().filter(x=>x.cat==='split');if(!runs.length)break;combo++;
+    const idx=[...new Set(runs.flatMap(x=>x.indices))];
+    for(const k of idx){const el=document.querySelector('.tile[data-i="'+k+'"]');if(el)el.classList.add('pop','pop-'+SUB[board[k]].c);}
+    await wait(230);
+    idx.forEach(k=>{spawnFloat(k,SUB[board[k]].ion||'');addLog(board[k],SUB[board[k]].ion||'');});
+    const g=idx.length*10*combo;gain+=g;score+=g;cleared+=idx.length;
+    clearAndRefill(idx);render();updateHUD();await wait(240);if(combo>=12)break;
+  }
+  if(combo>1)toast(`连击 ×${combo}！+${gain} 分`);
+  if(cleared>=cfg.goal)winLevel();
+  else if(movesLeft<=0)loseLevel();
+  else if(!hasValidMove()){toast('已无可消除组合，自动重排');board=generateBoard();render();}
+  busy=false;
+}
+function winLevel(){
+  const stars=movesLeft>=cfg.moves*0.5?3:(movesLeft>=cfg.moves*0.25?2:1);
+  if(levelIndex+1>unlocked){unlocked=levelIndex+1;localStorage.setItem('ion_match_unlocked',unlocked);}
+  if(token) api('/api/solo',{method:'POST',body:{level:levelIndex+1,score,stars}});
+  showModal('过关！',`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>${cfg.title} 完成，剩余 ${movesLeft} 步，得分 ${score}。</p>`,[
+    ...(levelIndex<LEVELS.length-1?[{label:'下一关',cls:'primary',onClick:()=>startLevel(levelIndex+1)}]:[]),
+    {label:'再玩一次',cls:'',onClick:()=>startLevel(levelIndex)},
+    {label:'返回大厅',cls:'ghost',onClick:showLobby}
+  ]);
+}
+function loseLevel(){
+  showModal('步数用完了',`<p>已拆 ${cleared} / ${cfg.goal} 个。再试一次！</p>`,[
+    {label:'重试本关',cls:'primary',onClick:()=>startLevel(levelIndex)},
+    {label:'返回大厅',cls:'ghost',onClick:showLobby}
+  ]);
+}
+function startLevel(idx){
+  closeWS();mode='solo';levelIndex=idx;cfg=LEVELS[idx];sel=-1;busy=false;
+  score=0;cleared=0;movesLeft=cfg.moves;resetLog();
+  $('gameArea').classList.remove('hidden');$('lobby').classList.add('hidden');
+  $('hudDuel').classList.add('hidden');$('hudSolo').classList.remove('hidden');
+  $('btnHint').classList.remove('hidden');$('btnShuffle').classList.remove('hidden');
+  showModal(cfg.title,`<p>${cfg.tip}</p><p>目标：拆掉 <b>${cfg.goal}</b> 个可拆物质，限 <b>${cfg.moves}</b> 步。</p>`,[
+    {label:'开始闯关',cls:'primary',onClick:()=>{hideModal();board=generateBoard();render();updateHUD();}},
+    {label:'选关',cls:'ghost',onClick:showLevelSelect}
+  ]);
+}
+function showLevelSelect(){
+  const items=LEVELS.map((l,i)=>{const lock=i+1>unlocked;return `<button class="level-btn" data-i="${i}" ${lock?'disabled':''}><b>${lock?'🔒 ':''}第${i+1}关</b>${l.title.split('·')[1]?.trim()||''}<br><span style="font-size:11px;color:#8a6200">目标 ${l.goal} · ${l.moves} 步</span></button>`;}).join('');
+  showModal('选择关卡',`<p>已解锁 ${unlocked}/${LEVELS.length} 关。</p><div class="levels">${items}</div>`,[{label:'返回大厅',cls:'ghost',onClick:showLobby}]);
+  document.querySelectorAll('.level-btn').forEach(btn=>btn.onclick=()=>startLevel(+btn.dataset.i));
+}
+
+/* ---------- 联机对战 ---------- */
+let duelScore=[0,0], duelTime=120, duelOver=false;
+function connectWS(code, seat){
+  closeWS();
+  const url=`${CONFIG.WS_BASE}/ws/room/${code}?seat=${seat}&token=${encodeURIComponent(token)}`;
+  ws=new WebSocket(url);
+  ws.onopen=()=>{};
+  ws.onmessage=(ev)=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}handleWS(m);};
+  ws.onclose=()=>{ if(mode==='duel'&&!duelOver){toast('连接已断开');} };
+  ws.onerror=()=>toast('连接出错，请检查网络');
+}
+function closeWS(){ if(ws){ try{ws.close();}catch(e){} ws=null; } }
+function handleWS(m){
+  if(m.t==='roster'){
+    const ps=m.players||[];
+    // 用席位信息更新名字（谁坐哪个位）
+    // 服务端只传了玩家对象，mySeat 已在本地确定
+  }
+  if(m.t==='start'){
+    hideModal();
+    mode='duel';duelOver=false;busy=false;sel=-1;duelScore=m.scores;duelTime=120;
+    board=m.board;myTurn=(m.turn===mySeat);
+    resetLog();
+    $('gameArea').classList.remove('hidden');$('lobby').classList.add('hidden');
+    $('hudSolo').classList.add('hidden');$('hudDuel').classList.remove('hidden');
+    $('btnHint').classList.add('hidden');$('btnShuffle').classList.add('hidden');
+    // 名字：自己坐 mySeat，对手另一个
+    duelNames[mySeat]=me.username;
+    render();updateHUD();
+    toast(myTurn?'你先出手！':'对手先出手');
+  }
+  if(m.t==='tick'){ duelTime=m.time;updateHUD(); }
+  if(m.t==='reject'){ toast(m.reason||'无效操作'); render(); }
+  if(m.t==='move'){
+    // 先播放对方/自己的消除动画
+    (async()=>{
+      for(const ev of (m.events||[])){
+        for(const i of ev.indices){const el=document.querySelector('.tile[data-i="'+i+'"]');if(el)el.classList.add('pop');}
+        await wait(200);
+        // 该轮涉及的关键字无法精确还原，仅显示离子文本
+        (ev.ions||[]).forEach((ion,i)=>spawnFloat(ev.indices[i],ion));
+        for(let k=0;k<(ev.ions||[]).length;k++) addLog('',ev.ions[k]);
+        board=m.board;render();await wait(180);
+      }
+      board=m.board;duelScore=m.scores;duelOver=false;
+      myTurn=(m.turn===mySeat);
+      render();updateHUD();
+      if(m.seat!==mySeat) toast(m.combo>1?`对手连击×${m.combo}，+${m.gain}`:'对手出手 +'+m.gain);
+    })();
+  }
+  if(m.t==='end'){
+    duelOver=true;busy=true;myTurn=false;updateHUD();
+    const [a,b]=m.scores;const mine=mySeat===0?a:b,opp=mySeat===0?b:a;
+    const result = m.winner===-1?'平局！':(m.winner===mySeat?'你赢了！🏆':'你输了，再来一局？');
+    showModal('对战结束',`<div class="winner">${result}</div><div class="scoreline"><span class="a">${duelNames[0]} ${a}</span><span class="b">${duelNames[1]} ${b}</span></div><p>（你 ${mine} 分 · 对手 ${opp} 分）</p>`,[
+      {label:'再来一局',cls:'primary',onClick:()=>{hideModal();quickMatch();}},
+      {label:'返回大厅',cls:'ghost',onClick:()=>{hideModal();showLobby();}}
+    ]);
+  }
+}
+function duelSwap(a,b){
+  if(!myTurn||duelOver||!ws||ws.readyState!==1){ return; }
+  myTurn=false;render(); // 立即锁定，防连点
+  ws.send(JSON.stringify({t:'swap',a,b}));
+}
+// 联机模式下覆盖点击行为
+const _onTile=onTile;
+onTile=function(i){
+  if(mode!=='duel'){ return _onTile(i); }
+  if(busy||!myTurn)return;
+  if(sel===-1){sel=i;render();return;}
+  if(sel===i){sel=-1;render();return;}
+  if(adjacent(sel,i)){duelSwap(sel,i);sel=-1;}else{sel=i;render();}
+};
+
+/* 匹配流程 */
+function stopPoll(){ if(pollTimer){clearInterval(pollTimer);pollTimer=null;} }
+async function quickMatch(){
+  mySeat=-1;mode='matchmaking';
+  showModal('快速匹配',`<p><span class="spinner"></span>正在寻找在线对手…</p><p style="color:#6b7280;font-size:12px">匹配成功后自动开局</p>`,[
+    {label:'取消',cls:'ghost',onClick:()=>{stopPoll();api('/api/match/cancel',{method:'POST'});hideModal();showLobby();}}
+  ]);
+  const res=await api('/api/match/quick',{method:'POST'});
+  if(!res.ok){toast(res.data.error||'匹配失败');return;}
+  if(res.data.matched){ enterRoom(res.data); }
+  else{
+    stopPoll();
+    pollTimer=setInterval(async()=>{
+      const p=await api('/api/match/poll',{method:'POST'});
+      if(p.data&&p.data.matched){stopPoll();enterRoom(p.data);}
+    },1500);
+  }
+}
+function createRoom(){
+  showModal('创建房间',`<p>点击下方按钮生成房间码，把它发给同学即可对战。</p>`,[
+    {label:'生成房间码',cls:'primary',onClick:async()=>{
+      const res=await api('/api/room/create',{method:'POST'});
+      if(!res.ok){toast('创建失败');return;}
+      const code=res.data.code;
+      mySeat=res.data.seat;
+      showModal('房间已创建',`<p>把房间码发给同学：</p><div class="roomcode">${code}</div><p style="text-align:center;color:#6b7280">你等待对手加入，两人到齐自动开局</p>
+        <p style="text-align:center">连接状态：<span id="wsStatus">连接中…</span></p>`,[
+        {label:'返回大厅',cls:'ghost',onClick:()=>{closeWS();hideModal();showLobby();}}
+      ]);
+      connectWS(code,mySeat);
+      // 对手加入后 start 消息会自动关闭弹窗
+    }}
+  ]);
+}
+function joinRoom(){
+  showModal('加入房间',`<p>输入同学发来的房间码</p><input id="joinCode" class="codeinput" maxlength="10" placeholder="ABC234" autocomplete="off">`,[
+    {label:'进入房间',cls:'primary',onClick:async()=>{
+      const code=$('joinCode').value.trim().toUpperCase();
+      if(!/^[A-Z2-9]{4,10}$/.test(code)){toast('房间码格式不对');return;}
+      mySeat=1;
+      showModal('正在加入',`<p><span class="spinner"></span>连接房间 ${code}…</p>`,[]);
+      connectWS(code,mySeat);
+      // 若房间不存在或满员，连接会失败；start 消息会关闭弹窗
+      setTimeout(()=>{ if(mode!=='duel'&&ws&&ws.readyState===1){toast('已连接，等待房主开始');} },800);
+    }},
+    {label:'取消',cls:'ghost',onClick:()=>{hideModal();showLobby();}}
+  ]);
+}
+function enterRoom(data){
+  mySeat=data.seat;
+  if(data.opponent)duelNames[1-mySeat]=data.opponent;
+  connectWS(data.code,mySeat);
+  toast('已匹配到对手，正在连接…');
+}
+
+/* ---------- 排行榜 ---------- */
+let lbType='duel';
+async function showLeaderboard(type){
+  lbType=type||'duel';
+  showModal('排行榜',`<div class="lb-tabs"><button id="lbDuel" class="${lbType==='duel'?'on':''}">⚔️ 对战榜</button><button id="lbSolo" class="${lbType==='solo'?'on':''}">🎯 闯关榜</button></div><div id="lbBody"><div class="lb-empty"><span class="spinner"></span>加载中…</div></div>`,[
+    {label:'返回大厅',cls:'ghost',onClick:()=>{hideModal();showLobby();}}
+  ]);
+  $('lbDuel').onclick=()=>showLeaderboard('duel');
+  $('lbSolo').onclick=()=>showLeaderboard('solo');
+  const res=await api(lbType==='duel'?'/api/leaderboard/duel':'/api/leaderboard/solo');
+  const body=$('lbBody');if(!body)return;
+  const list=(res.data&&res.data.list)||[];
+  if(!list.length){body.innerHTML='<div class="lb-empty">还没有成绩，快来当第一名！</div>';return;}
+  if(lbType==='duel'){
+    body.innerHTML=`<table class="lb-table"><thead><tr><th class="rk">#</th><th>玩家</th><th>胜场</th><th>场次</th><th>胜率</th></tr></thead><tbody>${list.map(r=>`<tr class="${me&&r.username===me.username?'me':''}"><td class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</td><td>${r.username}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.winRate}%</td></tr>`).join('')}</tbody></table>`;
+  }else{
+    body.innerHTML=`<table class="lb-table"><thead><tr><th class="rk">#</th><th>玩家</th><th>最高分</th><th>星数</th><th>通关数</th></tr></thead><tbody>${list.map(r=>`<tr class="${me&&r.username===me.username?'me':''}"><td class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</td><td>${r.username}</td><td>${r.best}</td><td>${r.stars}</td><td>${r.cleared}</td></tr>`).join('')}</tbody></table>`;
+  }
+}
+
+/* ---------- 事件绑定 ---------- */
+$('authSwitch').onclick=switchAuth;
+$('authSubmit').onclick=submitAuth;
+$('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('btnLogout').onclick=logout;
+$('mSolo').onclick=showLevelSelect;
+$('mQuick').onclick=quickMatch;
+$('mCreate').onclick=createRoom;
+$('mJoin').onclick=joinRoom;
+$('mLB').onclick=()=>showLeaderboard('duel');
+$('btnMenu').onclick=()=>{closeWS();stopPoll();showLobby();};
+$('btnHint').onclick=()=>{
+  if(busy||mode!=='solo'||!board.length)return;
+  for(let i=0;i<64;i++){const r=Math.floor(i/8),c=i%8;const ns=[];if(c<7)ns.push(i+1);if(r<7)ns.push(i+8);
+    for(const j of ns){[board[i],board[j]]=[board[j],board[i]];const ok=findRuns().some(x=>x.cat==='split');[board[i],board[j]]=[board[j],board[i]];
+      if(ok){sel=i;render();setTimeout(()=>{sel=j;render();setTimeout(()=>{sel=-1;render();},650);},0);toast('试试交换高亮的两张卡');return;}}}
+  toast('暂时没有可提示的组合');
+};
+$('btnShuffle').onclick=()=>{if(busy||mode!=='solo'||!board.length)return;board=generateBoard();sel=-1;render();toast('已重新排布');};
+
+/* ---------- 启动 ---------- */
+(async()=>{
+  if(token){
+    const res=await api('/api/me');
+    if(res.ok&&res.data.user){ me=res.data.user;showLobby(); }
+    else logout();
+  }else{
+    $('authView').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>
